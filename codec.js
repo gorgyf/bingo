@@ -6,6 +6,9 @@ export function pack(numbers, bits) {
   return bin.match(/.{1,6}/g).map(c => ALPHABET[parseInt(c.padEnd(6, '0'), 2)]).join('');
 }
 
+// The string length reveals the bits per number: with 25 numbers, each bit adds more than 4 characters
+export const bitsPerNumber = (string, count) => Math.floor(string.length * 6 / count);
+
 // Returns null if the string is not a valid encoding of `count` numbers.
 export function unpack(string, bits, count) {
   if (!/^[\w-]*$/.test(string) || string.length !== Math.ceil(bits * count / 6)) return null;

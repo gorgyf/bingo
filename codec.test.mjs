@@ -1,11 +1,18 @@
 // Run: node codec.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pack, unpack } from './codec.js';
+import { bitsPerNumber, pack, unpack } from './codec.js';
 
 const board = [0, 1023, ...Array.from({ length: 23 }, (_, i) => i * 41)];
 assert.equal(pack(board, 10).length, 42);
 assert.deepEqual(unpack(pack(board, 10), 10, 25), board);
+
+for (let bits = 1; bits <= 20; bits++) {
+  const numbers = Array.from({ length: 25 }, (_, i) => i % 2 ? 2 ** bits - 1 : 0);
+  const string = pack(numbers, bits);
+  assert.equal(bitsPerNumber(string, 25), bits);
+  assert.deepEqual(unpack(string, bits, 25), numbers);
+}
 
 const state = Array.from({ length: 25 }, (_, i) => i % 3 ? 0 : 1);
 assert.equal(pack(state, 1).length, 5);

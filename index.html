@@ -29,9 +29,8 @@
     'This page needs a web server. Run "python3 -m http.server" in this folder and open http://localhost:8000';
 </script>
 <script type="module">
-import { pack, unpack } from './codec.js';
+import { bitsPerNumber, pack, unpack } from './codec.js';
 
-const BITS = 10; // changing this breaks every shared link
 const CENTER = 12;
 const UI = {
   en: { newBoard: 'New board', invalidLink: 'This board link is not valid.' },
@@ -59,9 +58,7 @@ language.onchange = () => {
 async function load(file) {
   const response = await fetch(file);
   if (!response.ok) throw Error(`Could not load ${file}`);
-  const lines = (await response.text()).split('\n').map(l => l.trim()).filter(Boolean);
-  if (lines.length > 2 ** BITS) throw Error(`${file} has more than ${2 ** BITS} lines`);
-  return lines;
+  return (await response.text()).split('\n').map(l => l.trim()).filter(Boolean);
 }
 
 function randomBoard(fields, centers) {
@@ -73,12 +70,14 @@ function randomBoard(fields, centers) {
 
 try {
   const [fields, centers] = await Promise.all([load(`content/fields${suffix}.txt`), load(`content/center${suffix}.txt`)]);
-  const board = params.has('d') ? unpack(params.get('d'), BITS, 25) : randomBoard(fields, centers);
+  const data = params.get('d');
+  const board = data !== null ? unpack(data, bitsPerNumber(data, 25), 25) : randomBoard(fields, centers);
   const texts = board?.map((line, i) => (i === CENTER ? centers : fields)[line]);
   if (!texts || texts.includes(undefined)) throw Error(UI[lang].invalidLink);
   const state = unpack(params.get('s') ?? '', 1, 25) ?? Array(25).fill(0);
 
-  const save = () => history.replaceState(null, '', `?d=${pack(board, BITS)}${state.includes(1) ? `&s=${pack(state, 1)}` : ''}${lang === 'en' ? '' : `&l=${lang}`}`);
+  const bits = (Math.max(fields.length, centers.length) - 1).toString(2).length; // fits the highest line number
+  const save = () => history.replaceState(null, '', `?d=${pack(board, bits)}${state.includes(1) ? `&s=${pack(state, 1)}` : ''}${lang === 'en' ? '' : `&l=${lang}`}`);
   texts.forEach((text, i) => {
     const button = document.createElement('button');
     button.textContent = text;
