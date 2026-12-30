@@ -3,26 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bingo</title>
+<title>CCC Newcomer Bingo</title>
 <style>
   :root { color-scheme: light dark; }
   body { max-width: 45rem; margin: 0 auto; padding: .5rem; font-family: system-ui, sans-serif; text-align: center; }
-  #language { position: absolute; top: .5rem; right: .5rem; }
+  header { display: flex; align-items: center; gap: .3rem; margin-bottom: .25rem; }
+  h1 { margin: 0 auto 0 0; font-size: 1.5rem; }
+  header button, header select { height: 2.75rem; padding: 0 .4rem; font: inherit; color: inherit; touch-action: manipulation; }
   #board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; margin-bottom: 1rem; }
   #board button { aspect-ratio: 1; padding: .2rem; border: 1px solid gray; border-radius: .3rem;
-    font: inherit; font-size: clamp(.6rem, 2.3vw, 1rem); overflow-wrap: anywhere; hyphens: auto; cursor: pointer; }
+    font: inherit; font-size: clamp(.6rem, 2.3vw, 1rem); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; cursor: pointer;
+    color: inherit; touch-action: manipulation; } /* iOS: no blue text, no zoom on fast taps */
   #board button[aria-pressed=true] { background: #176b3a; color: white; text-decoration: line-through; }
+  #note { margin: .5rem 0; font-size: .875rem; }
+
+  /* Phones: the board fills the screen instead of using square cells */
+  @media (max-width: 45rem), (max-height: 30rem) {
+    body { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100dvh; padding: .25rem; }
+    #error, #note { margin: 0; }
+    #board { flex: 1; grid-auto-rows: 1fr; gap: .2rem; margin: .25rem 0; }
+    #board button { aspect-ratio: auto; padding: 1px; font-size: clamp(.7rem, 3.1vw, 1rem); }
+  }
+  @media (max-height: 30rem) { #board button { font-size: .8rem; } }
 </style>
 </head>
 <body>
-<select id="language" aria-label="Language" autocomplete="off">
-  <option value="en">English</option>
-  <option value="de" lang="de">Deutsch</option>
-</select>
-<h1>Bingo</h1>
+<header>
+  <h1>C3 Newcomer Bingo</h1>
+  <button id="new">New board</button>
+  <select id="language" aria-label="Language" autocomplete="off">
+    <option value="en">English</option>
+    <option value="de" lang="de">Deutsch</option>
+  </select>
+</header>
 <p id="error" role="alert"></p>
 <div id="board"></div>
-<a id="new" href="?">New board</a>
+<p id="note"></p>
 <script>
   // Browsers block modules and fetch on file://, so the script below would fail silently
   if (location.protocol === 'file:') document.getElementById('error').textContent =
@@ -33,8 +49,8 @@ import { bitsPerNumber, pack, unpack } from './codec.js';
 
 const CENTER = 12;
 const UI = {
-  en: { newBoard: 'New board', invalidLink: 'This board link is not valid.' },
-  de: { newBoard: 'Neues Spielfeld', invalidLink: 'Dieser Link ist ungültig.' },
+  en: { newBoard: 'New board', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.' },
+  de: { newBoard: 'Neues Spielfeld', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.' },
 };
 
 const params = new URLSearchParams(location.search);
@@ -45,7 +61,8 @@ const suffix = lang === 'en' ? '' : `_${lang}`;
 document.documentElement.lang = lang;
 const newBoard = document.getElementById('new');
 newBoard.textContent = UI[lang].newBoard;
-newBoard.href = lang === 'en' ? '?' : `?l=${lang}`;
+newBoard.onclick = () => { location.href = lang === 'en' ? '?' : `?l=${lang}`; };
+document.getElementById('note').textContent = UI[lang].note;
 const language = document.getElementById('language');
 language.value = lang;
 language.onchange = () => {
