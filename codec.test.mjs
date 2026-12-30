@@ -1,0 +1,19 @@
+// Run: node codec.test.mjs
+import assert from 'node:assert/strict';
+import { pack, unpack } from './codec.js';
+
+const board = [0, 1023, ...Array.from({ length: 23 }, (_, i) => i * 41)];
+assert.equal(pack(board, 10).length, 42);
+assert.deepEqual(unpack(pack(board, 10), 10, 25), board);
+
+const state = Array.from({ length: 25 }, (_, i) => i % 3 ? 0 : 1);
+assert.equal(pack(state, 1).length, 5);
+assert.deepEqual(unpack(pack(state, 1), 1, 25), state);
+
+// Pinned so that links already shared keep working
+assert.equal(pack([1, 2, 3], 10), 'AEAgD');
+
+assert.equal(unpack('', 10, 25), null);
+assert.equal(unpack('A'.repeat(41), 10, 25), null);
+assert.equal(unpack('+'.repeat(42), 10, 25), null);
+console.log('ok');

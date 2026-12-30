@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 45rem; margin: 0 auto; padding: .5rem; font-family: system-ui, sans-serif; text-align: center; }
+  #board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; margin-bottom: 1rem; }
+  #board button { aspect-ratio: 1; padding: .2rem; border: 1px solid gray; border-radius: .3rem;
+    font: inherit; font-size: clamp(.6rem, 2.3vw, 1rem); overflow-wrap: anywhere; hyphens: auto; cursor: pointer; }
+  #board button[aria-pressed=true] { background: #176b3a; color: white; text-decoration: line-through; }
+</style>
+</head>
+<body>
+<h1>Bingo</h1>
+<p id="error" role="alert"></p>
+<div id="board"></div>
+<a href="?">New board</a>
+<script>
+  // Browsers block modules and fetch on file://, so the script below would fail silently
+  if (location.protocol === 'file:') document.getElementById('error').textContent =
+    'This page needs a web server. Run "python3 -m http.server" in this folder and open http://localhost:8000';
+</script>
+<script type="module">
+import { pack, unpack } from './codec.js';
+
+const BITS = 10; // changing this breaks every shared link
+const CENTER = 12;
+
+async function load(file) {
+  const response = await fetch(file);
+  if (!response.ok) throw Error(`Could not load ${file}`);
+  const lines = (await response.text()).split('\n').map(l => l.trim()).filter(Boolean);
+  if (lines.length > 2 ** BITS) throw Error(`${file} has more than ${2 ** BITS} lines`);
+  return lines;
+}
+
+function randomBoard(fields, centers) {
+  if (fields.length < 24 || !centers.length) throw Error('Need at least 24 fields and 1 center');
+  const pool = [...fields.keys()];
+  const draw = () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+  return Array.from({ length: 25 }, (_, i) => i === CENTER ? Math.floor(Math.random() * centers.length) : draw());
+}
+
+try {
+  const [fields, centers] = await Promise.all([load('fields.txt'), load('center.txt')]);
+  const params = new URLSearchParams(location.search);
+  const board = params.has('b') ? unpack(params.get('b'), BITS, 25) : randomBoard(fields, centers);
+  const texts = board?.map((line, i) => (i === CENTER ? centers : fields)[line]);
+  if (!texts || texts.includes(undefined)) throw Error('This board link is not valid.');
+  const state = unpack(params.get('s') ?? '', 1, 25) ?? Array(25).fill(0);
+
+  const save = () => history.replaceState(null, '', `?b=${pack(board, BITS)}&s=${pack(state, 1)}`);
+  texts.forEach((text, i) => {
+    const button = document.createElement('button');
+    button.textContent = text;
+    button.ariaPressed = !!state[i];
+    button.onclick = () => {
+      state[i] ^= 1;
+      button.ariaPressed = !!state[i];
+      save();
+    };
+    document.getElementById('board').append(button);
+  });
+  save();
+} catch (e) {
+  document.getElementById('error').textContent = e.message;
+}
+</script>
+</body>
+</html>
