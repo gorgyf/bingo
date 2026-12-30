@@ -1,5 +1,6 @@
 // Run: node codec.test.mjs
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { pack, unpack } from './codec.js';
 
 const board = [0, 1023, ...Array.from({ length: 23 }, (_, i) => i * 41)];
@@ -16,4 +17,8 @@ assert.equal(pack([1, 2, 3], 10), 'AEAgD');
 assert.equal(unpack('', 10, 25), null);
 assert.equal(unpack('A'.repeat(41), 10, 25), null);
 assert.equal(unpack('+'.repeat(42), 10, 25), null);
+
+// Links store line numbers, so translations need the same number of lines
+const count = file => readFileSync(new URL(`content/${file}.txt`, import.meta.url), 'utf8').split('\n').filter(l => l.trim()).length;
+for (const file of ['fields', 'center']) assert.equal(count(`${file}_de`), count(file), `${file}_de.txt line count`);
 console.log('ok');
