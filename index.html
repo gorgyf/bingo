@@ -8,26 +8,44 @@
   :root { color-scheme: light dark; }
   body { max-width: 45rem; margin: 0 auto; padding: .5rem; font-family: system-ui, sans-serif; text-align: center; }
   header { display: flex; align-items: center; gap: .3rem; margin-bottom: .25rem; }
-  h1 { margin: 0 auto 0 0; font-size: 1.5rem; }
-  header button, header select { height: 2.75rem; padding: 0 .4rem; font: inherit; color: inherit; touch-action: manipulation; }
+  h1 { margin: 0 auto 0 0; font-size: clamp(.8rem, 4.2vw, 1.5rem); line-height: 1.15; text-align: left; }
+  header button, header select { height: 2.75rem; padding: 0 .4rem; font: inherit; color: inherit; white-space: nowrap; touch-action: manipulation; }
   #board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; margin-bottom: 1rem; }
   #board button { aspect-ratio: 1; padding: .2rem; border: 1px solid gray; border-radius: .3rem;
     font: inherit; font-size: clamp(.6rem, 2.3vw, 1rem); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; cursor: pointer;
     color: inherit; touch-action: manipulation; } /* iOS: no blue text, no zoom on fast taps */
   #board button[aria-pressed=true] { background: #176b3a; color: white; text-decoration: line-through; }
   #note { margin: .5rem 0; font-size: .875rem; }
+  #share { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0; }
+  #share svg { display: block; width: 9rem; shape-rendering: crispEdges; }
 
   /* Phones: the board fills the screen instead of using square cells */
-  @media (max-width: 45rem), (max-height: 30rem) {
-    body { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100dvh; padding: .25rem; }
+  @media screen and (max-width: 45rem), screen and (max-height: 30rem) {
+    body { padding: .25rem; }
+    main { display: flex; flex-direction: column; min-height: calc(100dvh - .5rem); }
     #error, #note { margin: 0; }
     #board { flex: 1; grid-auto-rows: 1fr; gap: .2rem; margin: .25rem 0; }
     #board button { aspect-ratio: auto; padding: 1px; font-size: clamp(.7rem, 3.1vw, 1rem); }
   }
-  @media (max-height: 30rem) { #board button { font-size: .8rem; } }
+  @media screen and (max-height: 30rem) { #board button { font-size: .8rem; } }
+
+  @page { size: A5; margin: 8mm; }
+  @media print {
+    :root { color-scheme: light; }
+    body { max-width: none; padding: 0; }
+    header button, header select, #error { display: none; }
+    h1 { margin: 0 auto; font-size: 16pt; }
+    #board { gap: 1mm; margin: 2mm 0; }
+    #board button { padding: .5mm; font-size: 9.5pt; background: none; }
+    #board button[aria-pressed=true] { background: none; color: black; border: 2pt solid black; } /* browsers skip backgrounds */
+    #note { margin: 0; font-size: 8pt; }
+    #share { gap: 4mm; margin: 2mm 0 0; }
+    #share svg { width: 40mm; }
+  }
 </style>
 </head>
 <body>
+<main>
 <header>
   <h1>C3 Newcomer Bingo</h1>
   <button id="new">New board</button>
@@ -39,6 +57,8 @@
 <p id="error" role="alert"></p>
 <div id="board"></div>
 <p id="note"></p>
+</main>
+<div id="share"><div id="qr"></div><span id="share-text"></span></div>
 <script>
   // Browsers block modules and fetch on file://, so the script below would fail silently
   if (location.protocol === 'file:') document.getElementById('error').textContent =
@@ -46,11 +66,12 @@
 </script>
 <script type="module">
 import { bitsPerNumber, pack, unpack } from './codec.js';
+import { renderSVG } from './node_modules/uqr/dist/index.mjs';
 
 const CENTER = 12;
 const UI = {
-  en: { newBoard: 'New board', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.' },
-  de: { newBoard: 'Neues Spielfeld', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.' },
+  en: { newBoard: 'New board', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.', share: 'Play online / share this board' },
+  de: { newBoard: 'Neues Spielfeld', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.', share: 'Online spielen / dieses Spielfeld teilen' },
 };
 
 const params = new URLSearchParams(location.search);
@@ -94,7 +115,10 @@ try {
   const state = unpack(params.get('s') ?? '', 1, 25) ?? Array(25).fill(0);
 
   const bits = (Math.max(fields.length, centers.length) - 1).toString(2).length; // fits the highest line number
-  const save = () => history.replaceState(null, '', `?d=${pack(board, bits)}${state.includes(1) ? `&s=${pack(state, 1)}` : ''}${lang === 'en' ? '' : `&l=${lang}`}`);
+  const save = () => {
+    history.replaceState(null, '', `?d=${pack(board, bits)}${state.includes(1) ? `&s=${pack(state, 1)}` : ''}${lang === 'en' ? '' : `&l=${lang}`}`);
+    document.getElementById('qr').innerHTML = renderSVG(location.href, { ecc: 'M', border: 4 });
+  };
   texts.forEach((text, i) => {
     const button = document.createElement('button');
     button.textContent = text;
@@ -107,6 +131,7 @@ try {
     document.getElementById('board').append(button);
   });
   save();
+  document.getElementById('share-text').textContent = UI[lang].share;
 } catch (e) {
   document.getElementById('error').textContent = e.message;
 }

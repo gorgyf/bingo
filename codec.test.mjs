@@ -1,7 +1,8 @@
-// Run: node codec.test.mjs
+// Run: npm test
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bitsPerNumber, pack, unpack } from './codec.js';
+import { renderSVG } from './node_modules/uqr/dist/index.mjs'; // same path as in index.html
 
 const board = [0, 1023, ...Array.from({ length: 23 }, (_, i) => i * 41)];
 assert.equal(pack(board, 10).length, 42);
@@ -28,4 +29,6 @@ assert.equal(unpack('+'.repeat(42), 10, 25), null);
 // Links store line numbers, so translations need the same number of lines
 const count = file => readFileSync(new URL(`content/${file}.txt`, import.meta.url), 'utf8').split('\n').filter(l => l.trim()).length;
 for (const file of ['fields', 'center']) assert.equal(count(`${file}_de`), count(file), `${file}_de.txt line count`);
+
+assert.match(renderSVG('https://example.com/?d=x', { ecc: 'M', border: 4 }), /^<svg.*<\/svg>$/);
 console.log('ok');

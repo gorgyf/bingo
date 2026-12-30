@@ -10,5 +10,10 @@ Static page. `content/fields.txt` holds the normal fields (at least 24 lines), `
 - `?s=`: checked fields, 1 bit each (5 characters), omitted if none are checked
 - `?l=`: language, `en` (default, omitted from links) or `de`, case-insensitive
 
+Prints on one DIN A5 page. The QR code holds the current address, so print from the public site, not from localhost. It is drawn by the npm package `uqr`, which the page loads straight from `node_modules`.
+
+Setup: `npm ci`
 Run locally: `python3 -m http.server`, then open http://localhost:8000
-Test: `node codec.test.mjs`
+Test: `npm test`
+
+Pushes to `main` are tested and then published to GitHub Pages (Settings > Pages > Source must be "GitHub Actions"). Dependabot opens a pull request when `uqr` has an update.

@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node codec.test.mjs"
+  },
+  "dependencies": {
+    "uqr": "^0.1.3"
+  }
+}
