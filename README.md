@@ -12,6 +12,8 @@ Link parameters, for example `#d=…&s=…&l=de`. They come after `#`, so browse
 - `s`: checked fields, 1 bit each (5 characters), omitted if none are checked
 - `l`: language, `en` (default, omitted from links) or `de`, case-insensitive
 
+The theme follows the system, or is dark if the browser reports none. A different choice is saved in the browser (`localStorage`), not in the link.
+
 Prints on one DIN A5 page. The QR code links to the board without its checked fields. It uses the current address, so print from the public site, not from localhost.
 
 The page loads its npm packages straight from `node_modules`: `uqr` draws the QR code, `canvas-confetti` celebrates each completed row, column or diagonal.
