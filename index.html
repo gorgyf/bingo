@@ -20,28 +20,31 @@
   #theme:checked::before { content: '🌙'; translate: 1.2rem; }
   #theme::after { content: ''; position: absolute; inset: -.65rem 0; } /* makes it easier to tap */
   main { container-type: inline-size; } /* makes 100cqw the board width */
-  #board { --gap: .25rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--gap); margin-bottom: 1rem; }
+  .board { --gap: .25rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--gap); margin-bottom: 1rem; }
   /* Square cells, which all grow together if a text needs more room */
-  #board button { min-height: calc((100cqw - 4 * var(--gap)) / 5); padding: .2rem; border: 1px solid gray; border-radius: .3rem;
+  .board button { min-height: calc((var(--width, 100cqw) - 4 * var(--gap)) / 5); padding: .2rem; border: 1px solid gray; border-radius: .3rem;
     font: inherit; font-size: clamp(.6rem, 2.3vw, 1rem); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; cursor: pointer;
     color: inherit; touch-action: manipulation; } /* iOS: no blue text, no zoom on fast taps */
-  #board button[aria-pressed=true] { background: #176b3a; color: white; text-decoration: line-through; }
+  .board button[aria-pressed=true] { background: #176b3a; color: white; text-decoration: line-through; }
   .bingo { position: relative; z-index: 1; animation: bingo .6s ease-out backwards; }
   @keyframes bingo { 40% { transform: scale(1.08); box-shadow: 0 0 1rem .2rem gold; } }
   @media (prefers-reduced-motion) { .bingo { animation-name: bingo-calm; } }
   @keyframes bingo-calm { 40% { box-shadow: 0 0 0 .2rem gold; } }
-  #note { margin: .5rem 0; font-size: .875rem; }
+  .note { margin: .5rem 0; font-size: .875rem; }
   #privacy { font-size: .75rem; }
-  #share { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0; }
-  #share svg { display: block; width: 9rem; shape-rendering: crispEdges; }
+  #batch { margin: 1rem 0; font-size: .875rem; }
+  #batch input, #batch button { box-sizing: border-box; height: 2.75rem; font: inherit; font-size: 1rem; } /* iOS zooms in on smaller inputs */
+  #sheets { display: none; }
+  .share { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0; }
+  .share svg { display: block; width: 9rem; shape-rendering: crispEdges; }
 
   /* Phones held upright */
   @media screen and (max-width: 45rem) and (orientation: portrait) {
     body { padding: .25rem; }
     header { margin: -.25rem 0 .25rem; }
-    #error, #note { margin: 0; }
-    #board { --gap: .2rem; margin: .25rem 0; }
-    #board button { padding: 1px; font-size: clamp(.7rem, 3.1vw, 1rem); line-height: 1.15; }
+    #error, .note { margin: 0; }
+    .board { --gap: .2rem; margin: .25rem 0; }
+    .board button { padding: 1px; font-size: clamp(.7rem, 3.1vw, 1rem); line-height: 1.15; }
   }
 
   @page { size: A5; margin: 8mm; }
@@ -49,15 +52,25 @@
     :root { color-scheme: light !important; } /* also beats a chosen theme */
     body { max-width: none; padding: 0; }
     header { margin: 0; padding: 0; background: none; color: black; box-shadow: none; }
-    header button, header select, #theme, #error, #privacy { display: none; }
+    header button, header select, #theme, #error, #batch, #privacy { display: none; }
     h1 { margin: 0 auto; font-size: 16pt; }
-    #board { --gap: 1mm; margin: 2mm 0; }
-    #board button { padding: .5mm; font-size: 9.5pt; background: none; }
-    #board button[aria-pressed=true] { background: none; color: black; border: 2pt solid black; } /* browsers skip backgrounds */
-    #note { margin: 0; font-size: 8pt; }
-    #share { gap: 4mm; margin: 2mm 0 0; }
-    #share svg { width: 40mm; }
+    .board { --gap: 1mm; margin: 2mm 0; }
+    .board button { padding: .5mm; font-size: 9.5pt; background: none; }
+    .board button[aria-pressed=true] { background: none; color: black; border: 2pt solid black; } /* browsers skip backgrounds */
+    .note { margin: 0; font-size: 8pt; }
+    .share { gap: 4mm; margin: 2mm 0 0; }
+    .share svg { width: 40mm; }
   }
+</style>
+<!-- Switched on only while printing many boards: two A5 boards side by side on each A4 sheet -->
+<style id="batch-style" media="not all">
+  @page { size: A4 landscape; margin: 0; }
+  body > :not(#sheets) { display: none; }
+  #sheets { display: block; }
+  .sheet { display: flex; height: 209mm; overflow: hidden; break-inside: avoid; } /* 1mm less than A4, so rounding adds no empty pages */
+  .sheet + .sheet { break-before: page; }
+  .card { --width: 132.5mm; width: var(--width); padding: 8mm; } /* half an A4 sheet; Firefox gets 100cqw wrong here */
+  .card h1 { text-align: center; }
 </style>
 </head>
 <body>
@@ -72,11 +85,16 @@
   </select>
 </header>
 <p id="error" role="alert"></p>
-<div id="board"></div>
-<p id="note"></p>
+<div class="board"></div>
+<p class="note"></p>
 </main>
-<div id="share"><div id="qr"></div><span id="share-text"></span></div>
+<div class="share"><div></div><span></span></div>
+<form id="batch" hidden>
+  <label><input id="sheets-count" type="number" min="1" max="100" value="10" required> <span></span></label>
+  <button></button>
+</form>
 <footer id="privacy"></footer>
+<div id="sheets"></div>
 <script>
   // Browsers block modules and fetch on file://, so the script below would fail silently
   if (location.protocol === 'file:') document.getElementById('error').textContent =
@@ -90,10 +108,10 @@ import { renderSVG } from './node_modules/uqr/dist/index.mjs';
 
 const CENTER = 12;
 const UI = {
-  en: { new: 'New 🎲', newBoard: 'New board', darkTheme: 'Dark theme', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.', share: 'Play online / share this board',
-    privacy: 'This site dosn\'t use cookies or tracking. Your board and progress are stored only in the link and are not sent to us. Your choice of theme is saved only in your browser (localStorage). The site is hosted on GitHub Pages.' },
-  de: { new: 'Neu 🎲', newBoard: 'Neues Spielfeld', darkTheme: 'Dunkles Design', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.', share: 'Online spielen / mit anderen teilen',
-    privacy: 'Diese Webseite nutz keine Cookies oder Tracking. Dein Spielfeld und dein Fortschritt werden nur über die URL gespeichert und nicht an uns übertragen. Deine Design-Auswahl wird nur in deinem Browser gespeichert (localStorage). Die Seite wird über GitHub Pages gehostet; GitHub speichert IP-Adressen.' },
+  en: { new: 'New 🎲', newBoard: 'New board', darkTheme: 'Dark theme', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.', share: 'Play online / share this board', sheets: 'A4 sheets with 2 random boards each', print: 'Print',
+    privacy: 'This site dosn\'t use cookies or tracking. Your board and progress are stored only in the link and are not sent to us. Your choice of theme is saved only in your browser (localStorage). The site is hosted on GitHub Pages, which logs IP addresses' },
+  de: { new: 'Neu 🎲', newBoard: 'Neues Spielfeld', darkTheme: 'Dunkles Design', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.', share: 'Online spielen / mit anderen teilen', sheets: 'A4-Blätter mit je 2 zufälligen Spielfeldern', print: 'Drucken',
+    privacy: 'Diese Webseite nutz keine Cookies oder Tracking. Dein Spielfeld und dein Fortschritt werden nur über die URL gespeichert und nicht an uns übertragen. Deine Theme-Auswahl wird nur in deinem Browser gespeichert (localStorage). Die Seite wird über GitHub Pages gehostet; GitHub speichert IP-Adressen.' },
 };
 
 // Everything is in the # part of the URL, because browsers never send that to the server
@@ -108,7 +126,7 @@ const newBoard = document.getElementById('new');
 newBoard.textContent = UI[lang].new;
 newBoard.ariaLabel = UI[lang].newBoard; // for screen readers
 newBoard.onclick = () => { location.href = lang === 'en' ? '#' : `#l=${lang}`; };
-document.getElementById('note').textContent = UI[lang].note;
+document.querySelector('.note').textContent = UI[lang].note;
 document.getElementById('privacy').textContent = UI[lang].privacy;
 const language = document.getElementById('language');
 language.value = lang;
@@ -153,14 +171,17 @@ try {
   const [fields, centers] = await Promise.all([load(`content/fields${suffix}.txt`), load(`content/center${suffix}.txt`)]);
   const data = params.get('d');
   const board = data !== null ? unpack(data, bitsPerNumber(data, 25), 25) : randomBoard(fields, centers);
-  const texts = board?.map((line, i) => (i === CENTER ? centers : fields)[line]);
+  const textsOf = board => board.map((line, i) => (i === CENTER ? centers : fields)[line]);
+  const texts = board && textsOf(board);
   if (!texts || texts.includes(undefined)) throw Error(UI[lang].invalidLink);
   const state = unpack(params.get('s') ?? '', 1, 25) ?? Array(25).fill(0);
 
   const bits = (Math.max(fields.length, centers.length) - 1).toString(2).length; // fits the highest line number
-  const link = checked => `#d=${pack(board, bits)}${checked}${lang === 'en' ? '' : `&l=${lang}`}`;
-  const save = () => history.replaceState(null, '', link(state.includes(1) ? `&s=${pack(state, 1)}` : ''));
-  const buttons = document.getElementById('board').children;
+  const link = (board, checked = '') => `#d=${pack(board, bits)}${checked}${lang === 'en' ? '' : `&l=${lang}`}`;
+  const qr = board => renderSVG(new URL(link(board), location.href).href, { ecc: 'M', border: 4 });
+  const save = () => history.replaceState(null, '', link(board, state.includes(1) ? `&s=${pack(state, 1)}` : ''));
+  const boardElement = document.querySelector('.board');
+  const buttons = boardElement.children;
   const celebrate = (lines, field) => {
     for (const line of lines) line.forEach((i, n) => {
       buttons[i].style.animationDelay = `${n * 80}ms`;
@@ -187,11 +208,51 @@ try {
       if (lines.length) celebrate(lines, i);
     };
     button.onanimationend = () => button.classList.remove('bingo');
-    document.getElementById('board').append(button);
+    boardElement.append(button);
   });
   save();
-  document.getElementById('qr').innerHTML = renderSVG(new URL(link(''), location.href).href, { ecc: 'M', border: 4 });
-  document.getElementById('share-text').textContent = UI[lang].share;
+  const share = document.querySelector('.share');
+  share.querySelector('div').innerHTML = qr(board);
+  share.querySelector('span').textContent = UI[lang].share;
+
+  const card = () => {
+    const board = randomBoard(fields, centers);
+    const cells = document.createElement('div');
+    cells.className = 'board';
+    cells.append(...textsOf(board).map(text => {
+      const button = document.createElement('button');
+      button.textContent = text;
+      return button;
+    }));
+    const cardShare = share.cloneNode(true);
+    cardShare.querySelector('div').innerHTML = qr(board);
+    const [title, note] = ['h1', '.note'].map(s => document.querySelector(s).cloneNode(true));
+    const element = document.createElement('div');
+    element.className = 'card';
+    element.append(title, cells, note, cardShare);
+    return element;
+  };
+  const batch = document.getElementById('batch');
+  const batchStyle = document.getElementById('batch-style');
+  const sheets = document.getElementById('sheets');
+  batch.querySelector('span').textContent = UI[lang].sheets;
+  batch.querySelector('button').textContent = UI[lang].print;
+  batch.hidden = false;
+  batch.onsubmit = event => {
+    event.preventDefault();
+    sheets.replaceChildren(...Array.from({ length: document.getElementById('sheets-count').valueAsNumber }, () => {
+      const sheet = document.createElement('div');
+      sheet.className = 'sheet';
+      sheet.append(card(), card());
+      return sheet;
+    }));
+    batchStyle.media = 'print';
+    print();
+  };
+  window.onafterprint = () => {
+    batchStyle.media = 'not all';
+    sheets.replaceChildren();
+  };
 } catch (e) {
   document.getElementById('error').textContent = e.message;
 }
