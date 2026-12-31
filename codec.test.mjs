@@ -32,7 +32,7 @@ assert.equal(unpack('+'.repeat(42), 10, 25), null);
 const count = file => readFileSync(new URL(`content/${file}.txt`, import.meta.url), 'utf8').split('\n').filter(l => l.trim()).length;
 for (const file of ['fields', 'center']) assert.equal(count(`${file}_de`), count(file), `${file}_de.txt line count`);
 
-assert.match(renderSVG('https://example.com/?d=x', { ecc: 'M', border: 4 }), /^<svg.*<\/svg>$/);
+assert.match(renderSVG('https://example.com/#d=x', { ecc: 'M', border: 4 }), /^<svg.*<\/svg>$/);
 assert.equal(typeof confetti, 'function');
 
 const checked = (...fields) => Array.from({ length: 25 }, (_, i) => +fields.includes(i));

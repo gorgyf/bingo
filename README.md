@@ -6,9 +6,11 @@ Static page. `content/fields.txt` holds the normal fields (at least 24 lines), `
 
 **Links store line numbers.** Once links are shared, only fix wording or append lines at the end. Deleting, inserting or reordering lines changes existing boards.
 
-- `?d=`: 25 line numbers, left to right, top to bottom, URL-safe base64. Each uses as many bits as the longer list needs (up to 64 lines: 6 bits, 25 characters; up to 1024: 10 bits, 42 characters). The length of `d` the length of d is used to determine the bit count
-- `?s=`: checked fields, 1 bit each (5 characters), omitted if none are checked
-- `?l=`: language, `en` (default, omitted from links) or `de`, case-insensitive
+Link parameters, for example `#d=…&s=…&l=de`. They come after `#`, so browsers never send them to the server:
+
+- `d`: 25 line numbers, left to right, top to bottom, URL-safe base64. Each uses as many bits as the longer list needs (up to 64 lines: 6 bits, 25 characters; up to 1024: 10 bits, 42 characters). The length of `d` is used to determine the bit count
+- `s`: checked fields, 1 bit each (5 characters), omitted if none are checked
+- `l`: language, `en` (default, omitted from links) or `de`, case-insensitive
 
 Prints on one DIN A5 page. The QR code links to the board without its checked fields. It uses the current address, so print from the public site, not from localhost.
 

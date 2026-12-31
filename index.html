@@ -23,6 +23,7 @@
   @media (prefers-reduced-motion) { .bingo { animation-name: bingo-calm; } }
   @keyframes bingo-calm { 40% { box-shadow: 0 0 0 .2rem gold; } }
   #note { margin: .5rem 0; font-size: .875rem; }
+  #privacy { font-size: .75rem; }
   #share { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0; }
   #share svg { display: block; width: 9rem; shape-rendering: crispEdges; }
 
@@ -40,7 +41,7 @@
     :root { color-scheme: light; }
     body { max-width: none; padding: 0; }
     header { margin: 0; padding: 0; background: none; color: black; box-shadow: none; }
-    header button, header select, #error { display: none; }
+    header button, header select, #error, #privacy { display: none; }
     h1 { margin: 0 auto; font-size: 16pt; }
     #board { --gap: 1mm; margin: 2mm 0; }
     #board button { padding: .5mm; font-size: 9.5pt; background: none; }
@@ -66,6 +67,7 @@
 <p id="note"></p>
 </main>
 <div id="share"><div id="qr"></div><span id="share-text"></span></div>
+<footer id="privacy"></footer>
 <script>
   // Browsers block modules and fetch on file://, so the script below would fail silently
   if (location.protocol === 'file:') document.getElementById('error').textContent =
@@ -79,11 +81,15 @@ import { renderSVG } from './node_modules/uqr/dist/index.mjs';
 
 const CENTER = 12;
 const UI = {
-  en: { newBoard: 'New board', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.', share: 'Play online / share this board' },
-  de: { newBoard: 'Neues Spielfeld', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.', share: 'Online spielen / dieses Spielfeld teilen' },
+  en: { newBoard: 'New board', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.', share: 'Play online / share this board',
+    privacy: 'No cookies, no tracking. Your board and progress are stored only in the link and are not sent to us. The site is hosted on GitHub Pages, which logs IP addresses for security.' },
+  de: { newBoard: 'Neues Spielfeld', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.', share: 'Online spielen / mit anderen teilen',
+    privacy: 'Keine Cookies, kein Tracking. Dein Spielfeld und dein Fortschritt stehen nur im Link und werden nicht an uns übertragen. Die Seite liegt auf GitHub Pages; GitHub speichert IP-Adressen aus Sicherheitsgründen.' },
 };
 
-const params = new URLSearchParams(location.search);
+// Everything is in the # part of the URL, because browsers never send that to the server
+const params = new URLSearchParams(location.hash.slice(1));
+window.onhashchange = () => location.reload(); // changing only the # part does not load the page again
 const requested = params.get('l')?.toLowerCase();
 const lang = Object.hasOwn(UI, requested) ? requested : 'en';
 const suffix = lang === 'en' ? '' : `_${lang}`;
@@ -91,15 +97,16 @@ const suffix = lang === 'en' ? '' : `_${lang}`;
 document.documentElement.lang = lang;
 const newBoard = document.getElementById('new');
 newBoard.textContent = UI[lang].newBoard;
-newBoard.onclick = () => { location.href = lang === 'en' ? '?' : `?l=${lang}`; };
+newBoard.onclick = () => { location.href = lang === 'en' ? '#' : `#l=${lang}`; };
 document.getElementById('note').textContent = UI[lang].note;
+document.getElementById('privacy').textContent = UI[lang].privacy;
 const language = document.getElementById('language');
 language.value = lang;
 language.onchange = () => {
-  const current = new URLSearchParams(location.search); // re-read, save() updates the URL
+  const current = new URLSearchParams(location.hash.slice(1)); // re-read, save() updates the URL
   current.delete('l');
   if (language.value !== 'en') current.append('l', language.value);
-  location.replace(`?${current}`);
+  location.replace(`#${current}`);
 };
 
 async function load(file) {
@@ -124,7 +131,7 @@ try {
   const state = unpack(params.get('s') ?? '', 1, 25) ?? Array(25).fill(0);
 
   const bits = (Math.max(fields.length, centers.length) - 1).toString(2).length; // fits the highest line number
-  const link = checked => `?d=${pack(board, bits)}${checked}${lang === 'en' ? '' : `&l=${lang}`}`;
+  const link = checked => `#d=${pack(board, bits)}${checked}${lang === 'en' ? '' : `&l=${lang}`}`;
   const save = () => history.replaceState(null, '', link(state.includes(1) ? `&s=${pack(state, 1)}` : ''));
   const buttons = document.getElementById('board').children;
   const celebrate = (lines, field) => {
