@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bitsPerNumber, pack, unpack } from './codec.js';
+import { completedLines } from './lines.js';
+import confetti from './node_modules/canvas-confetti/dist/confetti.module.mjs'; // same path as in index.html
 import { renderSVG } from './node_modules/uqr/dist/index.mjs'; // same path as in index.html
 
 const board = [0, 1023, ...Array.from({ length: 23 }, (_, i) => i * 41)];
@@ -31,4 +33,14 @@ const count = file => readFileSync(new URL(`content/${file}.txt`, import.meta.ur
 for (const file of ['fields', 'center']) assert.equal(count(`${file}_de`), count(file), `${file}_de.txt line count`);
 
 assert.match(renderSVG('https://example.com/?d=x', { ecc: 'M', border: 4 }), /^<svg.*<\/svg>$/);
+assert.equal(typeof confetti, 'function');
+
+const checked = (...fields) => Array.from({ length: 25 }, (_, i) => +fields.includes(i));
+assert.deepEqual(completedLines(checked(5, 6, 7, 8, 9), 7), [[5, 6, 7, 8, 9]]);
+assert.deepEqual(completedLines(checked(3, 8, 13, 18, 23), 23), [[3, 8, 13, 18, 23]]);
+assert.deepEqual(completedLines(checked(5, 6, 7, 8), 7), []);
+assert.deepEqual(completedLines(checked(3, 4, 5, 6, 7), 5), []); // wraps around the edge
+assert.deepEqual(completedLines(checked(5, 6, 7, 8, 9, 20), 20), []); // finished line elsewhere
+assert.equal(completedLines(Array(25).fill(1), 12).length, 4);
+assert.equal(completedLines(Array(25).fill(1), 1).length, 2);
 console.log('ok');

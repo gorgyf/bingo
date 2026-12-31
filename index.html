@@ -17,6 +17,10 @@
     font: inherit; font-size: clamp(.6rem, 2.3vw, 1rem); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; cursor: pointer;
     color: inherit; touch-action: manipulation; } /* iOS: no blue text, no zoom on fast taps */
   #board button[aria-pressed=true] { background: #176b3a; color: white; text-decoration: line-through; }
+  .bingo { position: relative; z-index: 1; animation: bingo .6s ease-out backwards; }
+  @keyframes bingo { 40% { transform: scale(1.08); box-shadow: 0 0 1rem .2rem gold; } }
+  @media (prefers-reduced-motion) { .bingo { animation-name: bingo-calm; } }
+  @keyframes bingo-calm { 40% { box-shadow: 0 0 0 .2rem gold; } }
   #note { margin: .5rem 0; font-size: .875rem; }
   #share { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0; }
   #share svg { display: block; width: 9rem; shape-rendering: crispEdges; }
@@ -66,6 +70,8 @@
 </script>
 <script type="module">
 import { bitsPerNumber, pack, unpack } from './codec.js';
+import { completedLines } from './lines.js';
+import confetti from './node_modules/canvas-confetti/dist/confetti.module.mjs';
 import { renderSVG } from './node_modules/uqr/dist/index.mjs';
 
 const CENTER = 12;
@@ -117,6 +123,21 @@ try {
   const bits = (Math.max(fields.length, centers.length) - 1).toString(2).length; // fits the highest line number
   const link = checked => `?d=${pack(board, bits)}${checked}${lang === 'en' ? '' : `&l=${lang}`}`;
   const save = () => history.replaceState(null, '', link(state.includes(1) ? `&s=${pack(state, 1)}` : ''));
+  const buttons = document.getElementById('board').children;
+  const celebrate = (lines, field) => {
+    for (const line of lines) line.forEach((i, n) => {
+      buttons[i].style.animationDelay = `${n * 80}ms`;
+      buttons[i].classList.add('bingo');
+    });
+    const { x, y, width, height } = buttons[field].getBoundingClientRect();
+    const root = document.documentElement;
+    confetti({
+      particleCount: 120 * lines.length,
+      spread: 100,
+      origin: { x: (x + width / 2) / root.clientWidth, y: (y + height / 2) / root.clientHeight },
+      disableForReducedMotion: true,
+    });
+  };
   texts.forEach((text, i) => {
     const button = document.createElement('button');
     button.textContent = text;
@@ -125,7 +146,10 @@ try {
       state[i] ^= 1;
       button.ariaPressed = !!state[i];
       save();
+      const lines = state[i] ? completedLines(state, i) : [];
+      if (lines.length) celebrate(lines, i);
     };
+    button.onanimationend = () => button.classList.remove('bingo');
     document.getElementById('board').append(button);
   });
   save();

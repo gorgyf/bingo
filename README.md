@@ -10,10 +10,12 @@ Static page. `content/fields.txt` holds the normal fields (at least 24 lines), `
 - `?s=`: checked fields, 1 bit each (5 characters), omitted if none are checked
 - `?l=`: language, `en` (default, omitted from links) or `de`, case-insensitive
 
-Prints on one DIN A5 page. The QR code links to the board without its checked fields. It uses the current address, so print from the public site, not from localhost. It is drawn by the npm package `uqr`, which the page loads straight from `node_modules`.
+Prints on one DIN A5 page. The QR code links to the board without its checked fields. It uses the current address, so print from the public site, not from localhost.
+
+The page loads its npm packages straight from `node_modules`: `uqr` draws the QR code, `canvas-confetti` celebrates each completed row, column or diagonal.
 
 Setup: `npm ci`
 Run locally: `python3 -m http.server`, then open http://localhost:8000
 Test: `npm test`
 
-Pushes to `main` are tested and then published to GitHub Pages (Settings > Pages > Source must be "GitHub Actions"). Dependabot opens a pull request when `uqr` has an update.
+Pushes to `main` are tested and then published to GitHub Pages (Settings > Pages > Source must be "GitHub Actions"). Dependabot opens a pull request when a package has an update.

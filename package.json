@@ -5,6 +5,7 @@
     "test": "node codec.test.mjs"
   },
   "dependencies": {
+    "canvas-confetti": "^1.9.4",
     "uqr": "^0.1.3"
   }
 }
