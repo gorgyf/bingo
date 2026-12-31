@@ -10,8 +10,10 @@
   header { display: flex; align-items: center; gap: .3rem; margin-bottom: .25rem; }
   h1 { margin: 0 auto 0 0; font-size: clamp(.8rem, 4.2vw, 1.5rem); line-height: 1.15; text-align: left; }
   header button, header select { height: 2.75rem; padding: 0 .4rem; font: inherit; color: inherit; white-space: nowrap; touch-action: manipulation; }
-  #board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; margin-bottom: 1rem; }
-  #board button { aspect-ratio: 1; padding: .2rem; border: 1px solid gray; border-radius: .3rem;
+  main { container-type: inline-size; } /* makes 100cqw the board width */
+  #board { --gap: .25rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--gap); margin-bottom: 1rem; }
+  /* Square cells, which all grow together if a text needs more room */
+  #board button { min-height: calc((100cqw - 4 * var(--gap)) / 5); padding: .2rem; border: 1px solid gray; border-radius: .3rem;
     font: inherit; font-size: clamp(.6rem, 2.3vw, 1rem); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; cursor: pointer;
     color: inherit; touch-action: manipulation; } /* iOS: no blue text, no zoom on fast taps */
   #board button[aria-pressed=true] { background: #176b3a; color: white; text-decoration: line-through; }
@@ -19,12 +21,12 @@
   #share { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0; }
   #share svg { display: block; width: 9rem; shape-rendering: crispEdges; }
 
-  /* Phones held upright: cells slightly taller than wide, so that the text fits */
+  /* Phones held upright */
   @media screen and (max-width: 45rem) and (orientation: portrait) {
     body { padding: .25rem; }
     #error, #note { margin: 0; }
-    #board { grid-auto-rows: 1fr; gap: .2rem; margin: .25rem 0; }
-    #board button { aspect-ratio: auto; min-height: 23.5vw; padding: 1px; font-size: clamp(.7rem, 3.1vw, 1rem); }
+    #board { --gap: .2rem; margin: .25rem 0; }
+    #board button { padding: 1px; font-size: clamp(.7rem, 3.1vw, 1rem); line-height: 1.15; }
   }
 
   @page { size: A5; margin: 8mm; }
@@ -33,7 +35,7 @@
     body { max-width: none; padding: 0; }
     header button, header select, #error { display: none; }
     h1 { margin: 0 auto; font-size: 16pt; }
-    #board { gap: 1mm; margin: 2mm 0; }
+    #board { --gap: 1mm; margin: 2mm 0; }
     #board button { padding: .5mm; font-size: 9.5pt; background: none; }
     #board button[aria-pressed=true] { background: none; color: black; border: 2pt solid black; } /* browsers skip backgrounds */
     #note { margin: 0; font-size: 8pt; }
