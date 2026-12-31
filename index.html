@@ -7,9 +7,10 @@
 <style>
   :root { color-scheme: light dark; }
   body { max-width: 45rem; margin: 0 auto; padding: .5rem; font-family: system-ui, sans-serif; text-align: center; }
-  header { display: flex; align-items: center; gap: .3rem; margin-bottom: .25rem; }
+  header { display: flex; align-items: center; gap: .3rem; margin: -.5rem 0 .5rem; padding: .25rem 0; background: #b00; color: white;
+    box-shadow: 0 0 0 100vmax #b00; clip-path: inset(0 -100vmax); } /* extends the red to the screen edges */
   h1 { margin: 0 auto 0 0; font-size: clamp(.8rem, 4.2vw, 1.5rem); line-height: 1.15; text-align: left; }
-  header button, header select { height: 2.75rem; padding: 0 .4rem; font: inherit; color: inherit; white-space: nowrap; touch-action: manipulation; }
+  header button, header select { height: 2.75rem; padding: 0 .4rem; font: inherit; color: white; background: #800; border: 1px solid white; border-radius: .3rem; white-space: nowrap; touch-action: manipulation; }
   main { container-type: inline-size; } /* makes 100cqw the board width */
   #board { --gap: .25rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--gap); margin-bottom: 1rem; }
   /* Square cells, which all grow together if a text needs more room */
@@ -28,6 +29,7 @@
   /* Phones held upright */
   @media screen and (max-width: 45rem) and (orientation: portrait) {
     body { padding: .25rem; }
+    header { margin: -.25rem 0 .25rem; }
     #error, #note { margin: 0; }
     #board { --gap: .2rem; margin: .25rem 0; }
     #board button { padding: 1px; font-size: clamp(.7rem, 3.1vw, 1rem); line-height: 1.15; }
@@ -37,6 +39,7 @@
   @media print {
     :root { color-scheme: light; }
     body { max-width: none; padding: 0; }
+    header { margin: 0; padding: 0; background: none; color: black; box-shadow: none; }
     header button, header select, #error { display: none; }
     h1 { margin: 0 auto; font-size: 16pt; }
     #board { --gap: 1mm; margin: 2mm 0; }
@@ -54,8 +57,8 @@
   <h1>C3 Newcomer Bingo</h1>
   <button id="new">New board</button>
   <select id="language" aria-label="Language" autocomplete="off">
-    <option value="en">English</option>
-    <option value="de" lang="de">Deutsch</option>
+    <option value="en">EN 🇬🇧</option>
+    <option value="de">DE 🇩🇪</option>
   </select>
 </header>
 <p id="error" role="alert"></p>
