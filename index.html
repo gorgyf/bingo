@@ -11,8 +11,11 @@
 <style>
   :root { color-scheme: dark light; }
   body { max-width: 45rem; margin: 0 auto; padding: .5rem; font-family: system-ui, sans-serif; text-align: center; }
-  header { display: flex; align-items: center; gap: .3rem; margin: -.5rem 0 .5rem; padding: .25rem 0; background: #b00; color: white;
-    box-shadow: 0 0 0 100vmax #b00; clip-path: inset(0 -100vmax); } /* extends the red to the screen edges */
+  header { display: flex; align-items: center; gap: .3rem; margin: -.5rem 0 .5rem; padding: .25rem 0; }
+  header, footer { background: var(--bar); box-shadow: 0 0 0 100vmax var(--bar); clip-path: inset(0 -100vmax); } /* extends the color to the screen edges */
+  header { --bar: #b00; color: white; }
+  footer { --bar: #ddd; color: black; color-scheme: light; margin: auto 0 -.5rem; font-size: .75rem; text-align: right; }
+  @media screen { body { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100svh; } } /* keeps the footer at the bottom of tall screens */
   h1 { margin: 0 auto 0 0; font-size: clamp(.8rem, 4.2vw, 1.5rem); line-height: 1.15; text-align: left; }
   header button, header select { height: 2.75rem; padding: 0 .4rem; font: inherit; color: white; background: #800; border: 1px solid white; border-radius: .3rem; white-space: nowrap; touch-action: manipulation; }
   #theme { appearance: none; position: relative; flex: none; box-sizing: border-box; width: 2.75rem; height: 1.5rem; margin: 0; background: #800; border: 1px solid white; border-radius: 1rem; cursor: pointer; }
@@ -31,9 +34,9 @@
   @media (prefers-reduced-motion) { .bingo { animation-name: bingo-calm; } }
   @keyframes bingo-calm { 40% { box-shadow: 0 0 0 .2rem gold; } }
   .note { margin: .5rem 0; font-size: .875rem; }
-  #privacy { font-size: .75rem; }
-  #batch { margin: 1rem 0; font-size: .875rem; }
-  #batch input, #batch button { box-sizing: border-box; height: 2.75rem; font: inherit; font-size: 1rem; } /* iOS zooms in on smaller inputs */
+  #privacy { margin-bottom: 1rem; font-size: .75rem; }
+  #batch input { box-sizing: border-box; width: 3.5rem; font: inherit; }
+  #batch button { padding: .5rem 0 .5rem .25rem; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
   #sheets { display: none; }
   .share { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0; }
   .share svg { display: block; width: 9rem; shape-rendering: crispEdges; }
@@ -42,6 +45,7 @@
   @media screen and (max-width: 45rem) and (orientation: portrait) {
     body { padding: .25rem; }
     header { margin: -.25rem 0 .25rem; }
+    footer { margin-bottom: -.25rem; }
     #error, .note { margin: 0; }
     .board { --gap: .2rem; margin: .25rem 0; }
     .board button { padding: 1px; font-size: clamp(.7rem, 3.1vw, 1rem); line-height: 1.15; }
@@ -52,7 +56,7 @@
     :root { color-scheme: light !important; } /* also beats a chosen theme */
     body { max-width: none; padding: 0; }
     header { margin: 0; padding: 0; background: none; color: black; box-shadow: none; }
-    header button, header select, #theme, #error, #batch, #privacy { display: none; }
+    header button, header select, #theme, #error, #privacy, footer { display: none; }
     h1 { margin: 0 auto; font-size: 16pt; }
     .board { --gap: 1mm; margin: 2mm 0; }
     .board button { padding: .5mm; font-size: 9.5pt; background: none; }
@@ -89,11 +93,13 @@
 <p class="note"></p>
 </main>
 <div class="share"><div></div><span></span></div>
+<div id="privacy"></div>
+<footer>
 <form id="batch" hidden>
-  <label><input id="sheets-count" type="number" min="1" max="100" value="10" required> <span></span></label>
+  <input id="sheets-count" type="number" min="1" max="100" value="10" required>
   <button></button>
 </form>
-<footer id="privacy"></footer>
+</footer>
 <div id="sheets"></div>
 <script>
   // Browsers block modules and fetch on file://, so the script below would fail silently
@@ -108,9 +114,9 @@ import { renderSVG } from './node_modules/uqr/dist/index.mjs';
 
 const CENTER = 12;
 const UI = {
-  en: { new: 'New 🎲', newBoard: 'New board', darkTheme: 'Dark theme', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.', share: 'Play online / share this board', sheets: 'A4 sheets with 2 random boards each', print: 'Print',
-    privacy: 'This site dosn\'t use cookies or tracking. Your board and progress are stored only in the link and are not sent to us. Your choice of theme is saved only in your browser (localStorage). The site is hosted on GitHub Pages, which logs IP addresses' },
-  de: { new: 'Neu 🎲', newBoard: 'Neues Spielfeld', darkTheme: 'Dunkles Design', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.', share: 'Online spielen / mit anderen teilen', sheets: 'A4-Blätter mit je 2 zufälligen Spielfeldern', print: 'Drucken',
+  en: { new: 'New 🎲', newBoard: 'New board', darkTheme: 'Dark theme', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.', share: 'Play online / share this board', sheetCount: 'Number of A4 sheets, 2 boards each', print: 'Print sheets',
+    privacy: 'This site dosn\'t use cookies or tracking. Your board and progress are stored only in the link and are not sent to us. Your choice of theme is saved only in your browser (localStorage). The site is hosted on GitHub Pages, which logs IP addresses.' },
+  de: { new: 'Neu 🎲', newBoard: 'Neues Spielfeld', darkTheme: 'Dunkles Design', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.', share: 'Online spielen / mit anderen teilen', sheetCount: 'Anzahl A4-Blätter, je 2 Spielfelder', print: 'Blätter drucken',
     privacy: 'Diese Webseite nutz keine Cookies oder Tracking. Dein Spielfeld und dein Fortschritt werden nur über die URL gespeichert und nicht an uns übertragen. Deine Theme-Auswahl wird nur in deinem Browser gespeichert (localStorage). Die Seite wird über GitHub Pages gehostet; GitHub speichert IP-Adressen.' },
 };
 
@@ -235,7 +241,7 @@ try {
   const batch = document.getElementById('batch');
   const batchStyle = document.getElementById('batch-style');
   const sheets = document.getElementById('sheets');
-  batch.querySelector('span').textContent = UI[lang].sheets;
+  batch.querySelector('input').ariaLabel = UI[lang].sheetCount; // for screen readers
   batch.querySelector('button').textContent = UI[lang].print;
   batch.hidden = false;
   batch.onsubmit = event => {
