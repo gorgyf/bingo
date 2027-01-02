@@ -18,6 +18,9 @@
   @media screen { body { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100svh; } } /* keeps the footer at the bottom of tall screens */
   h1 { margin: 0 auto 0 0; font-size: clamp(.8rem, 4.2vw, 1.5rem); line-height: 1.15; text-align: left; }
   header button, header select { height: 2.75rem; padding: 0 .4rem; font: inherit; color: white; background: #800; border: 1px solid white; border-radius: .3rem; white-space: nowrap; touch-action: manipulation; }
+  #contact { display: flex; flex-direction: column; flex: none; font-size: .75rem; line-height: 1.5; text-align: right; }
+  #contact a { color: inherit; }
+  #contact :empty { display: none; }
   #theme { appearance: none; position: relative; flex: none; box-sizing: border-box; width: 2.75rem; height: 1.5rem; margin: 0; background: #800; border: 1px solid white; border-radius: 1rem; cursor: pointer; }
   #theme::before { content: '☀️'; position: absolute; left: 0; width: 1.4rem; font-size: .9rem; line-height: calc(1.5rem - 2px); text-align: center; transition: translate .2s; }
   #theme:checked::before { content: '🌙'; translate: 1.2rem; }
@@ -58,12 +61,20 @@
     .board button { padding: 1px; font-size: clamp(.7rem, 3.1vw, 1rem); line-height: 1.15; }
   }
 
+  /* Phones: no room beside the title, so feedback and contact get their own line */
+  @media screen and (max-width: 34rem) {
+    header { flex-wrap: wrap; }
+    h1 { flex: 1; }
+    #contact { order: 1; flex: 1 0 100%; flex-direction: row; justify-content: space-between; }
+    #contact:not(:has(:not(:empty))) { display: none; }
+  }
+
   @page { size: A5; margin: 8mm; }
   @media print {
     :root { color-scheme: light !important; } /* also beats a chosen theme */
     body { max-width: none; padding: 0; }
     header { margin: 0; padding: 0; background: none; color: black; box-shadow: none; }
-    header button, header select, #theme, #error, #privacy, footer { display: none; }
+    header button, header select, #theme, #contact, #error, #privacy, footer { display: none; }
     h1 { margin: 0 auto; font-size: 16pt; }
     .board { --gap: 1mm; margin: 2mm 0; }
     .board button { padding: .5mm; font-size: 9.5pt; background: none; }
@@ -88,6 +99,7 @@
 <main>
 <header>
   <h1>C3 Newcomer Bingo</h1>
+  <div id="contact"><a target="_blank"></a><span></span></div>
   <input id="theme" type="checkbox" role="switch" aria-label="Dark theme" autocomplete="off">
   <button id="new" aria-label="New board">New 🎲</button>
   <select id="language" aria-label="Language" autocomplete="off">
@@ -115,15 +127,16 @@
 </script>
 <script type="module">
 import { bitsPerNumber, pack, unpack } from './codec.js';
+import config from './config.js';
 import { completedLines } from './lines.js';
 import confetti from './node_modules/canvas-confetti/dist/confetti.module.mjs';
 import { renderSVG } from './node_modules/uqr/dist/index.mjs';
 
 const CENTER = 12;
 const UI = {
-  en: { new: 'New 🎲', newBoard: 'New board', darkTheme: 'Dark theme', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.', share: 'Play online / share this board', sheetCount: 'Number of A4 sheets, 2 boards each', print: 'Print sheets',
+  en: { contact: 'Contact', new: 'New 🎲', newBoard: 'New board', darkTheme: 'Dark theme', invalidLink: 'This board link is not valid.', note: '* Before you touch someone, please make sure you have consent. Only yes means yes.', share: 'Play online / share this board', sheetCount: 'Number of A4 sheets, 2 boards each', print: 'Print sheets',
     privacy: 'This site dosn\'t use cookies or tracking. Your board and progress are stored only in the link and are not sent to us. Your choice of theme is saved only in your browser (localStorage). The site is hosted on GitHub Pages, which logs IP addresses.' },
-  de: { new: 'Neu 🎲', newBoard: 'Neues Spielfeld', darkTheme: 'Dunkles Design', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.', share: 'Online spielen / mit anderen teilen', sheetCount: 'Anzahl A4-Blätter, je 2 Spielfelder', print: 'Blätter drucken',
+  de: { contact: 'Kontakt', new: 'Neu 🎲', newBoard: 'Neues Spielfeld', darkTheme: 'Dunkles Design', invalidLink: 'Dieser Link ist ungültig.', note: '* Bevor du jemanden berührst, bitte hole dir deren Einverständnis. Nur ja heißt ja.', share: 'Online spielen / mit anderen teilen', sheetCount: 'Anzahl A4-Blätter, je 2 Spielfelder', print: 'Blätter drucken',
     privacy: 'Diese Webseite nutz keine Cookies oder Tracking. Dein Spielfeld und dein Fortschritt werden nur über die URL gespeichert und nicht an uns übertragen. Deine Theme-Auswahl wird nur in deinem Browser gespeichert (localStorage). Die Seite wird über GitHub Pages gehostet; GitHub speichert IP-Adressen.' },
 };
 
@@ -135,6 +148,9 @@ const lang = Object.hasOwn(UI, requested) ? requested : 'en';
 const suffix = lang === 'en' ? '' : `_${lang}`;
 
 document.documentElement.lang = lang;
+const contact = document.getElementById('contact');
+if (config.feedbackUrl) Object.assign(contact.querySelector('a'), { href: config.feedbackUrl, textContent: 'Feedback' });
+if (config.contact) contact.querySelector('span').textContent = `${UI[lang].contact}: ${config.contact}`;
 const newBoard = document.getElementById('new');
 newBoard.textContent = UI[lang].new;
 newBoard.ariaLabel = UI[lang].newBoard; // for screen readers

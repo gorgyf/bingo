@@ -15,6 +15,12 @@ jobs:
       - uses: actions/checkout@v7
       - run: npm ci
       - run: npm test
+      - name: Write the repository variables into config.js
+        if: github.event_name == 'push'
+        env:
+          FEEDBACK_URL: ${{ vars.FEEDBACK_URL }}
+          CONTACT: ${{ vars.CONTACT }}
+        run: echo "export default $(jq -nc '{feedbackUrl:env.FEEDBACK_URL, contact:env.CONTACT}');" > config.js
       # The page loads uqr straight from node_modules, so the folder is published as it is
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push'
