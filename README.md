@@ -24,4 +24,4 @@ Setup: `npm ci`
 Run locally: `python3 -m http.server`, then open http://localhost:8000
 Test: `npm test`
 
-Pushes to `main` are tested and then published to GitHub Pages (Settings > Pages > Source must be "GitHub Actions"). The feedback link and contact number in the banner come from the repository variables `FEEDBACK_URL` and `CONTACT` (Settings > Secrets and variables > Actions > Variables); an unset one is hidden. After changing one, re-run the latest workflow run on `main`. Locally both are empty, unless you fill in `config.js`. Dependabot opens a pull request when a package has an update.
+Pushes to `main` are tested and then published to GitHub Pages (Settings > Pages > Source must be "GitHub Actions"). The feedback link and contact number in the footer come from the repository variables `FEEDBACK_URL` and `CONTACT` (Settings > Secrets and variables > Actions > Variables); an unset one is hidden. After changing one, re-run the latest workflow run on `main`. Locally both are empty, unless you fill in `config.js`. Dependabot opens a pull request when a package has an update.
